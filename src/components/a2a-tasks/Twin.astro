@@ -1,0 +1,43 @@
+---
+// Agent-readable static twin of an interactive component. Rendered at build
+// time from the same data the React island uses. Collapsed by default; present
+// in the HTML for readers (human or agent) who do not run the island.
+import { twin, type TwinKind } from './twins';
+import './a2a.css';
+
+interface Props {
+	kind: TwinKind;
+	arg?: string;
+	open?: boolean;
+}
+const { kind, arg, open = false } = Astro.props;
+const doc = twin(kind, arg);
+---
+
+<details class="a2a-twin" data-twin={kind} open={open}>
+	<summary>{doc.summary}</summary>
+	{doc.blocks.map((b) => {
+		if (b.kind === 'h') return <h4>{b.text}</h4>;
+		if (b.kind === 'p') return <p>{b.text}</p>;
+		if (b.kind === 'code') return <pre><code>{b.text}</code></pre>;
+		if (b.kind === 'ol') return <ol>{b.items.map((it) => <li>{it}</li>)}</ol>;
+		if (b.kind === 'ul') return <ul>{b.items.map((it) => <li>{it}</li>)}</ul>;
+		return (
+			<table>
+				<thead><tr>{b.headers.map((h) => <th>{h}</th>)}</tr></thead>
+				<tbody>{b.rows.map((r) => <tr>{r.map((c) => <td>{c}</td>)}</tr>)}</tbody>
+			</table>
+		);
+	})}
+</details>
+
+<style>
+	.a2a-twin pre {
+		font-size: 0.75rem;
+	}
+	.a2a-twin ol li,
+	.a2a-twin ul li {
+		font-size: 0.82rem;
+		margin: 0.3rem 0;
+	}
+</style>

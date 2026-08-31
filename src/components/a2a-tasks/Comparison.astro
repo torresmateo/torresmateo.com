@@ -1,0 +1,12 @@
+---
+import { COMPARISON } from './data';
+---
+
+<table>
+	<thead><tr><th></th><th>MCP task</th><th>A2A task</th></tr></thead>
+	<tbody>
+		{COMPARISON.map((c) => (
+			<tr><td><strong>{c.aspect}</strong></td><td>{c.mcp}</td><td>{c.a2a}</td></tr>
+		))}
+	</tbody>
+</table>

@@ -1,0 +1,147 @@
+---
+// Static legend for the state-machine figures: every visual element as it
+// appears in the graphs and the event log, with its meaning.
+import './a2a.css';
+---
+
+<table class="a2a-legend">
+	<thead>
+		<tr><th colspan="2">In the graph</th></tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td>
+				<svg viewBox="0 0 90 16" width="90" height="16" aria-label="solid arrow">
+					<defs>
+						<marker id="lg-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+							<path d="M 0 0 L 10 5 L 0 10 z" fill="context-stroke"></path>
+						</marker>
+					</defs>
+					<path class="a2a-edge agent" d="M 2 8 L 80 8" marker-end="url(#lg-a)"></path>
+				</svg>
+			</td>
+			<td>A transition the <strong>agent</strong> makes (starts work, asks, finishes, fails, declines).</td>
+		</tr>
+		<tr>
+			<td>
+				<svg viewBox="0 0 90 16" width="90" height="16" aria-label="dashed arrow">
+					<path class="a2a-edge client" d="M 2 8 L 80 8" marker-end="url(#lg-a)"></path>
+				</svg>
+			</td>
+			<td>A transition the <strong>client</strong> makes (replies, authorizes, cancels).</td>
+		</tr>
+		<tr>
+			<td>
+				<svg viewBox="0 0 90 16" width="90" height="16" aria-label="green arrow">
+					<path class="a2a-edge agent fired" d="M 2 8 L 80 8" marker-end="url(#lg-a)"></path>
+				</svg>
+			</td>
+			<td>A transition this task has already taken.</td>
+		</tr>
+		<tr>
+			<td>
+				<svg viewBox="0 0 90 16" width="90" height="16" aria-label="dashed green arrow">
+					<path class="a2a-edge agent preview" d="M 2 8 L 80 8" marker-end="url(#lg-a)"></path>
+				</svg>
+			</td>
+			<td>The transition the next step will take.</td>
+		</tr>
+		<tr>
+			<td>
+				<svg viewBox="0 0 96 30" width="96" height="30" aria-label="current state node">
+					<g class="a2a-node current"><rect x="2" y="2" width="92" height="26" rx="13"></rect><text x="48" y="20" text-anchor="middle">state</text></g>
+				</svg>
+			</td>
+			<td>The state the task is in right now.</td>
+		</tr>
+		<tr>
+			<td>
+				<svg viewBox="0 0 96 30" width="96" height="30" aria-label="visited state node">
+					<g class="a2a-node visited"><rect x="2" y="2" width="92" height="26" rx="13"></rect><text x="48" y="20" text-anchor="middle">state</text></g>
+				</svg>
+			</td>
+			<td>A state the task passed through earlier.</td>
+		</tr>
+		<tr>
+			<td>
+				<svg viewBox="0 0 96 30" width="96" height="30" aria-label="next state node">
+					<g class="a2a-node preview"><rect x="2" y="2" width="92" height="26" rx="13"></rect><text x="48" y="20" text-anchor="middle">state</text></g>
+				</svg>
+			</td>
+			<td>Where the next step goes. In free play, shaded states are the legal moves.</td>
+		</tr>
+		<tr>
+			<td>
+				<svg viewBox="0 0 96 30" width="96" height="30" aria-label="rounded versus rectangular node">
+					<g class="a2a-node"><rect x="2" y="2" width="92" height="26" rx="0"></rect><text x="48" y="20" text-anchor="middle">state</text></g>
+				</svg>
+			</td>
+			<td>Rectangles are terminal states; rounded states can still move.</td>
+		</tr>
+	</tbody>
+	<thead>
+		<tr><th colspan="2">In the event log</th></tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td><span class="a2a-actor agent">A</span></td>
+			<td>The Analyst (the agent) caused this event.</td>
+		</tr>
+		<tr>
+			<td><span class="a2a-actor client">C</span></td>
+			<td>Your agent (the client) caused this event.</td>
+		</tr>
+		<tr>
+			<td><span class="a2a-state-badge">working</span> <span class="a2a-state-badge terminal">completed</span></td>
+			<td>The state after the event. Filled black badges are terminal.</td>
+		</tr>
+	</tbody>
+	<thead>
+		<tr><th colspan="2">Controls</th></tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td>
+				<span class="a2a-icon" aria-label="reset">
+					<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="2" y="3" width="2" height="10" fill="currentColor"></rect><path d="M13 3 L5 8 L13 13 Z" fill="currentColor"></path></svg>
+				</span>
+			</td>
+			<td>Reset the scenario to before the first message.</td>
+		</tr>
+		<tr>
+			<td>
+				<span class="a2a-icon" aria-label="back">
+					<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M12 3 L4 8 L12 13 Z" fill="currentColor"></path></svg>
+				</span>
+			</td>
+			<td>Go back one step.</td>
+		</tr>
+		<tr>
+			<td>
+				<span class="a2a-icon primary" aria-label="next step">
+					<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 3 L12 8 L4 13 Z" fill="currentColor"></path></svg>
+				</span>
+			</td>
+			<td>Send the next event in the scenario.</td>
+		</tr>
+	</tbody>
+</table>
+
+<style>
+	.a2a-legend td {
+		vertical-align: middle;
+		font-size: 0.88rem;
+	}
+	.a2a-legend td:first-child {
+		width: 8rem;
+		text-align: center;
+		white-space: nowrap;
+	}
+	.a2a-legend svg {
+		display: inline-block;
+		vertical-align: middle;
+	}
+	.a2a-legend .a2a-icon {
+		cursor: default;
+	}
+</style>

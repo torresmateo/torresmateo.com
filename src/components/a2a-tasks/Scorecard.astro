@@ -1,0 +1,32 @@
+---
+// Static: the seven scenarios revisited against MCP Tasks.
+import { SCENARIOS, SCENARIO_7 } from './data';
+const slug = (t: string) => t.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const rows = [
+	...SCENARIOS.map((s) => ({ n: s.number, title: s.title, v: s.mcpVerdict, why: s.mcpFootnote, anchor: `#scenario-${s.number}-${slug(s.title)}` })),
+	{ n: SCENARIO_7.number, title: SCENARIO_7.title, v: SCENARIO_7.mcpVerdict, why: SCENARIO_7.mcpFootnote, anchor: '#contexts-follow-ups-parallel-tasks' },
+];
+const label = (v: string) => (v === 'yes' ? 'Yes' : v === 'partly' ? 'Yes, with a caveat' : 'No');
+---
+
+<table class="a2a-scorecard">
+	<thead>
+		<tr><th>#</th><th>Scenario</th><th>Would an MCP task do?</th><th>Why</th></tr>
+	</thead>
+	<tbody>
+		{rows.map((r) => (
+			<tr>
+				<td>{r.n}</td>
+				<td><a href={r.anchor}>{r.title}</a></td>
+				<td class={`v-${r.v}`}>{label(r.v)}</td>
+				<td>{r.why}</td>
+			</tr>
+		))}
+	</tbody>
+</table>
+
+<style>
+	.a2a-scorecard td { vertical-align: top; font-size: 0.88rem; }
+	.a2a-scorecard .v-no { font-weight: 700; }
+	.a2a-scorecard .v-partly { font-style: italic; }
+</style>
