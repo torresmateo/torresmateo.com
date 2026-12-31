@@ -1,0 +1,169 @@
+---
+title: "MCP Events, Deconstructed"
+description: "MCP can now tell an agent about things nobody asked about. One extension, three delivery modes, and an interactive look at where each one keeps the subscription."
+pubDate: 2026-12-31
+heroImage: ../../assets/blog/mcp-events-deconstructed/feature-image.png
+categories: ["deconstructed"]
+tags: ["mcp", "aaif", "agents", "events"]
+altMarkdown: /mcp-events-deconstructed.md
+---
+import EventTypeCard from '../../components/deconstructed/mcp-events/EventTypeCard';
+import EventsExplorer from '../../components/deconstructed/mcp-events/EventsExplorer';
+import ModeTable from '../../components/deconstructed/mcp-events/ModeTable.astro';
+import Twin from '../../components/deconstructed/mcp-events/Twin.astro';
+
+When I [took a tool call apart](/mcp-tool-call-deconstructed) in July, the
+headline was that MCP went stateless. The protocol was about to drop the handshake,
+sessions, and servers no longer send requests to clients. In an [interview with
+Core MCP maintainers](https://youtu.be/21DUOQR6gcI), I posed the obvious question:
+If the server can't call you and doesn't remember you, how
+does your agent find out that CI finished, that someone filed a bug, or that
+the pager went off at 3 a.m.?
+
+The answer is the
+[Events extension](https://modelcontextprotocol.io/extensions/events/overview).
+Its proposal, [SEP-3415](https://modelcontextprotocol.io/seps/3415-events-extension),
+was accepted in November, and the extension is currently in Beta. 
+
+## Why notifications weren't enough
+
+MCP already had notifications. `notifications/resources/updated` tells a
+client that a URI changed, and the `list_changed` family says a list changed.
+The SEP names three problems with this. Notifications carry no parameters, so nothing
+can express "a P1 incident was created for service X". They need a live
+connection. And they can't be resumed, or as the SEP puts it: "whatever
+happens during a disconnect is lost, and the client cannot tell that it missed
+anything."
+
+Missing an event can potentially be very bad if the agent is the first responder
+to P0 or P1 events.
+It is how an agent confidently tells you
+everything is fine while _actually_ prod happens to be on fire.
+
+## What a server offers
+
+A server that supports the extension answers `events/list` with its event
+types. Here is one, built on the spec's own example:
+
+<EventTypeCard client:visible />
+
+You may be familiar with the shape. It purposefully reads like a tool definition.
+A subscription is a name plus
+arguments that validate against `inputSchema`, and every occurrence the client
+receives has the same five fields: `eventId`, `name`, `timestamp`, `data` and
+`cursor`. The one I think is most interesting is `delivery`. It's an array of
+at least one of `poll`, `push` and `webhook`.
+
+## Three modes, one question
+
+Three delivery modes is a lot of specification, and the SEP admits it takes
+"roughly three times the specification and SDK surface". Its defense is that
+any single mode leaves someone out. A serverless server can't hold a
+connection per subscriber, a laptop has no public URL to receive a callback,
+and a client that pays per request shouldn't poll.
+
+In any case, they are all different answers to the same question:
+*Where does the subscription live while nothing is happening?*
+
+<ModeTable />
+
+To make that concrete I gave one small team three agents, one per mode. The
+names are invented (Quillhub and Pagewell do not exist, and if you work at
+either, we need to talk). The methods, headers and envelopes follow the spec.
+I left the per-request `_meta` block out of every body, because the July post
+already covers it.
+
+<EventsExplorer client:visible />
+
+<Twin />
+
+Some things to watch while you click.
+
+In **poll**, look at the box under the MCP server. It never fills. There is no
+subscribe call, the first poll with a `null` cursor *is* the subscription, and
+the server "holds no protocol-required state per client". Between runs neither
+process exists, and the whole arrangement is one string on the agent's disk.
+
+In **push**, both boxes say the same thing, an open stream, because the
+subscription is a request that hasn't finished yet. Drop the wifi and watch
+what's left. The stream is gone on both sides and the cursor is still there,
+and it's enough to get the missed event back.
+
+**Webhook** is the only mode where the server's box is full while the client is
+asleep, and the protocol makes you pay for that. It is the only mode with a
+subscribe call, a TTL you have to keep refreshing, a signing secret, a
+verification handshake and a required authenticated principal. When you break
+it, notice how long the agent takes to learn that anything was wrong.
+
+## The cursor is the contract
+
+All three modes hand an opaque cursor for the client to own. The spec says:
+"There is no method that lists subscriptions
+on the server." If your client loses its cursors, nobody can give them back.
+
+The cursor is also what makes a loss visible. When a server can't start from
+the position you gave it, it starts from one it can serve, hands you a fresh
+cursor, and sets `truncated: true`. That flag shows up in the poll result, in
+push's `active` frame, and in the webhook subscribe response, and it means the
+same thing everywhere. It never arrives as an error. I like this design a lot.
+A gap is a normal thing that happens to distributed systems, so the protocol
+reports it as a normal result.
+
+The client here also has the bulk of the responsibility. There is no ordering
+across subscriptions and no exactly-once delivery. You get at-least-once when
+the upstream keeps history and the client replays from its cursor, and
+duplicates are yours to drop by `eventId`. Event types with no history return
+a `null` cursor, and for those a missed event is gone. The spec's advice for
+agents that need more is to "use tools to read authoritative state" and not to
+rely on event payloads alone. An event tells you where to look. A tool call
+tells you what is there. I'm all in favor of this design as it leverages the
+self-healing nature of well designed harnesses.
+
+## An event is information
+
+Two sentences from the security section deserve special attention.
+
+> Receipt of an event does NOT constitute authorization to act.
+
+> Event payloads MUST be treated with the same caution as tool results.
+
+Think about what the poll scenario delivers. An issue title is text written by
+a stranger, and it may land in a model's context at a moment when no human is
+watching. The spec asks servers to keep payloads small, "enough to identify
+and triage the event, and not the full content", and asks clients to support
+policy checks between receiving an event and acting on it. Whatever the agent
+does next is an ordinary tool call with ordinary authorization. For extremely
+sensitive applications, I envision custom payloads that will be handled
+by the client _without_ presenting the payload to the model at all!
+
+## What's still open
+
+The extension is Beta, so the wire format can still
+change. The SEP lists six open questions, and three of them would change what
+you just clicked through. One subscription might span several event names
+under a single cursor (the SEP marks that one as wire-breaking). Task state
+changes might become events. Resource subscriptions might be re-expressed as
+events too.
+
+Two rough spots showed up while I built the figure. Push has no bound on how
+much a server replays after a reconnect, which
+[the SEP acknowledges](https://modelcontextprotocol.io/seps/3415-events-extension#cursors-replay-and-reliability).
+And my
+webhook failure has the server suspend delivery and keep the event. A server
+that exhausts its retries first abandons the event, and how the client learns
+about that is
+[still being argued](https://github.com/modelcontextprotocol/ext-events/issues/9).
+
+The "gap" I find most interesting is that the spec
+says nothing about what the agent does when an event arrives. Inject it into
+the conversation, start a new turn, queue it for a human?
+["This extension does not prescribe it."](https://modelcontextprotocol.io/seps/3415-events-extension#delivering-events-to-the-model)
+That decision is where every client will differ and I like that it allows for
+domain-specific client behavior when needed.
+
+If you're writing a server, start with poll. It needs no state and it's the
+floor every client can reach. If you're writing a client, write the cursor to
+disk before you do anything clever with the event.
+
+And if I got something wrong, or you want a different part of MCP taken apart
+next, [tell me](https://x.com/torresmateo).

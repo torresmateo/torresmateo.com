@@ -6,6 +6,8 @@
 
 - [A2A Is the Task](https://torresmateo.com/a2a-is-the-task.md): the A2A task state machine, compared with MCP Tasks. Interactive figures replaced by tables. Machine-readable data at https://torresmateo.com/a2a-is-the-task/state-machine.json
 
+- [MCP Events, Deconstructed](https://torresmateo.com/mcp-events-deconstructed.md): the MCP Events extension (SEP-3415) in three delivery modes, poll, push and webhook, each with a planned path and a failure path. The interactive figures are replaced by tables and payloads.
+
 ## Other posts
 
 - [An MCP Tool Call, Deconstructed](https://torresmateo.com/mcp-tool-call-deconstructed)

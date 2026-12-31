@@ -1,0 +1,37 @@
+---
+// Static text version of the explorer, rendered at build time from the same
+// data. Collapsed by default; it is there for readers (human or agent) who do
+// not run the island.
+import { SCENARIOS, type Step } from './data';
+import { holding, what, who } from './twin';
+import './events.css';
+
+const paths = (s: (typeof SCENARIOS)[number]): [string, Step[], number][] => [
+	['Setup', s.shared, 1],
+	['As planned', s.planned, s.shared.length + 1],
+	[`Break it: ${s.breakLabel}`, s.broken, s.shared.length + 1],
+];
+---
+
+<details class="evx-twin">
+	<summary>Text version of the three scenarios</summary>
+	{SCENARIOS.map((s) => (
+		<section>
+			<h4>{s.mode}: {s.who}</h4>
+			<p>{s.why} Subscribes to <code>{s.event.name}</code> with <code>{JSON.stringify(s.event.arguments)}</code>.</p>
+			{paths(s).map(([title, steps, from]) => (
+				<>
+					<p><strong>{title}</strong></p>
+					<table>
+						<thead><tr><th>#</th><th>When</th><th>Who</th><th>What</th><th>Held afterwards</th></tr></thead>
+						<tbody>
+							{steps.map((st, i) => (
+								<tr><td>{from + i}</td><td>{st.clock}</td><td>{who(st, s)}</td><td>{what(st)}</td><td>{holding(st, s)}</td></tr>
+							))}
+						</tbody>
+					</table>
+				</>
+			))}
+		</section>
+	))}
+</details>
